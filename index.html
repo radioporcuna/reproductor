@@ -76,7 +76,7 @@ let sonando=false;
 btnPlay.addEventListener('click',async()=>{
  if(sonando){audio.pause();audio.removeAttribute('src');audio.load();sonando=false;btnPlay.textContent='▶';btnPlay.classList.remove('sonando');btnPlay.setAttribute('aria-label','Escuchar Radio Porcuna');estado.textContent='';return;}
  estado.textContent='Conectando…';
- audio.src=STREAM+'?t='+Date.now();
+ audio.src=STREAM;
  try{await audio.play();sonando=true;btnPlay.textContent='❚❚';btnPlay.classList.add('sonando');btnPlay.setAttribute('aria-label','Pausar Radio Porcuna');estado.textContent='';}
  catch(e){estado.textContent='No se ha podido conectar. Inténtalo de nuevo.';}
 });
