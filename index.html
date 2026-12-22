@@ -23,8 +23,8 @@ h1{font-size:clamp(38px,10vw,58px);letter-spacing:2px;font-weight:900;background
 .seg.on{background:#2dd4bf;box-shadow:0 0 7px rgba(45,212,191,.85)}
 .seg.on.alto{background:#facc15;box-shadow:0 0 7px rgba(250,204,21,.9)}
 .seg.on.pico{background:#f87171;box-shadow:0 0 7px rgba(248,113,113,.9)}
-#play{margin:26px auto 14px;width:96px;height:96px;border-radius:50%;border:3px solid #ffe9a8;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5c542 55%,#b8860b);color:#1a1200;font-size:40px;cursor:pointer;box-shadow:0 10px 34px rgba(245,197,66,.45);display:flex;align-items:center;justify-content:center;padding-left:6px}
-#play.sonando{padding-left:0;font-size:32px}
+#play{margin:28px auto 16px;width:min(80vw,330px);height:74px;border-radius:999px;border:3px solid #ff9a9a;background:linear-gradient(180deg,#ff5252,#e60000 55%,#b30000);color:#fff;font-size:27px;font-weight:800;letter-spacing:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;animation:halo 1.8s ease-out infinite} @keyframes halo{0%{box-shadow:0 0 0 0 rgba(255,51,51,.55),0 12px 34px rgba(230,0,0,.5)}70%{box-shadow:0 0 0 24px rgba(255,51,51,0),0 12px 34px rgba(230,0,0,.5)}100%{box-shadow:0 0 0 0 rgba(255,51,51,0),0 12px 34px rgba(230,0,0,.5)}}
+#play.sonando{font-size:24px}
 #play:active{transform:scale(.96)}
 .directo{display:flex;justify-content:center;align-items:center;gap:9px;font-size:19px;font-weight:700}
 .punto{width:12px;height:12px;border-radius:50%;background:#ef4444;box-shadow:0 0 12px #ef4444;animation:latir 1.4s infinite}
@@ -53,7 +53,7 @@ section h2{font-size:14px;letter-spacing:3px;color:#f5c542;margin-bottom:12px;te
 <div class="fila"><b>L</b><div class="barras" id="vuL"></div></div>
 <div class="fila"><b>R</b><div class="barras" id="vuR"></div></div>
 </div>
-<button id="play" aria-label="Escuchar Radio Porcuna">▶</button>
+<button id="play" aria-label="Escuchar Radio Porcuna">▶ ESCUCHAR</button>
 <p class="directo"><span class="punto"></span>En directo 106.9 FM</p>
 <button id="pantalla">PANTALLA ACTIVA</button>
 <p id="estado"></p>
@@ -74,10 +74,10 @@ setInterval(()=>{elSub.style.opacity=0;setTimeout(()=>{indiceSub=(indiceSub+1)%s
 const audio=document.getElementById('audio'),btnPlay=document.getElementById('play'),estado=document.getElementById('estado');
 let sonando=false;
 btnPlay.addEventListener('click',async()=>{
- if(sonando){audio.pause();audio.removeAttribute('src');audio.load();sonando=false;btnPlay.textContent='▶';btnPlay.classList.remove('sonando');btnPlay.setAttribute('aria-label','Escuchar Radio Porcuna');estado.textContent='';return;}
+ if(sonando){audio.pause();audio.removeAttribute('src');audio.load();sonando=false;btnPlay.textContent='▶ ESCUCHAR';btnPlay.classList.remove('sonando');btnPlay.setAttribute('aria-label','Escuchar Radio Porcuna');estado.textContent='';return;}
  estado.textContent='Conectando…';
  audio.src=STREAM;
- try{await audio.play();sonando=true;btnPlay.textContent='❚❚';btnPlay.classList.add('sonando');btnPlay.setAttribute('aria-label','Pausar Radio Porcuna');estado.textContent='';}
+ try{await audio.play();sonando=true;btnPlay.textContent='❚❚ PAUSAR';btnPlay.classList.add('sonando');btnPlay.setAttribute('aria-label','Pausar Radio Porcuna');estado.textContent='';}
  catch(e){estado.textContent='No se ha podido conectar. Inténtalo de nuevo.';}
 });
 audio.addEventListener('error',()=>{if(sonando)estado.textContent='Se ha cortado la conexión.';});
