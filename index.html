@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radio Porcuna 106.9 FM</title>
+<meta name="description" content="Radio Porcuna en directo, 106.9 FM">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;font-family:Arial,Helvetica,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% -10%,#14532d 0%,#052e16 38%,#000 78%);display:flex;justify-content:center;padding:28px 16px 40px}
+main{width:100%;max-width:520px;text-align:center}
+h1{font-size:clamp(38px,10vw,58px);letter-spacing:2px;font-weight:900;background:linear-gradient(180deg,#ffe9a8,#f5c542 45%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 34px rgba(245,197,66,.15)}
+#subtitulo{min-height:30px;margin:8px 0 22px;font-size:clamp(18px,5vw,24px);font-style:italic;color:#d9f99d;transition:opacity .45s}
+#caratula{width:min(82vw,360px);aspect-ratio:1;object-fit:cover;border:4px solid #f5c542;border-radius:18px;box-shadow:0 0 0 2px #7c5a00,0 18px 50px rgba(0,0,0,.8),0 0 42px rgba(245,197,66,.28);background:#000}
+.etiqueta{margin-top:24px;letter-spacing:4px;font-size:13px;font-weight:700;color:#f5c542}
+#cancion{margin-top:8px;font-size:clamp(22px,6vw,30px);font-weight:800;line-height:1.25;min-height:38px}
+#artista{margin-top:4px;font-size:18px;color:#bbf7d0;min-height:24px}
+.vu{margin:22px auto 4px;width:min(82vw,360px);text-align:left}
+.fila{display:flex;align-items:center;gap:8px;margin:5px 0}
+.fila b{width:14px;color:#5eead4;font-size:13px}
+.barras{display:flex;gap:3px;flex:1}
+.seg{flex:1;height:16px;border-radius:2px;background:#12302b;transition:background .06s}
+.seg.on{background:#2dd4bf;box-shadow:0 0 7px rgba(45,212,191,.85)}
+.seg.on.alto{background:#facc15;box-shadow:0 0 7px rgba(250,204,21,.9)}
+.seg.on.pico{background:#f87171;box-shadow:0 0 7px rgba(248,113,113,.9)}
+#play{margin:26px auto 14px;width:96px;height:96px;border-radius:50%;border:3px solid #ffe9a8;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5c542 55%,#b8860b);color:#1a1200;font-size:40px;cursor:pointer;box-shadow:0 10px 34px rgba(245,197,66,.45);display:flex;align-items:center;justify-content:center;padding-left:6px}
+#play.sonando{padding-left:0;font-size:32px}
+#play:active{transform:scale(.96)}
+.directo{display:flex;justify-content:center;align-items:center;gap:9px;font-size:19px;font-weight:700}
+.punto{width:12px;height:12px;border-radius:50%;background:#ef4444;box-shadow:0 0 12px #ef4444;animation:latir 1.4s infinite}
+@keyframes latir{50%{opacity:.35}}
+#pantalla{margin-top:20px;background:transparent;color:#5eead4;border:2px solid #2dd4bf;border-radius:999px;padding:11px 22px;font-size:14px;font-weight:800;letter-spacing:2px;cursor:pointer}
+#pantalla.activa{background:#2dd4bf;color:#04211d}
+#estado{margin-top:10px;font-size:13px;color:#a7f3d0;min-height:17px}
+section{margin-top:34px;text-align:left;background:rgba(0,0,0,.42);border:1px solid rgba(245,197,66,.35);border-radius:16px;padding:18px 20px}
+section h2{font-size:14px;letter-spacing:3px;color:#f5c542;margin-bottom:12px;text-align:center}
+#anteriores{list-style:none}
+#anteriores li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:15px}
+#anteriores li:first-child{border-top:0}
+#anteriores time{color:#5eead4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vacio{color:#a7f3d0;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>RADIO PORCUNA</h1>
+<p id="subtitulo">la radio de tu tierra</p>
+<img id="caratula" src="https://radioporcuna.github.io/directo/disco-girando.gif" alt="Carátula de la canción">
+<p class="etiqueta">SONANDO AHORA</p>
+<p id="cancion">Cargando…</p>
+<p id="artista"></p>
+<div class="vu" aria-hidden="true">
+<div class="fila"><b>L</b><div class="barras" id="vuL"></div></div>
+<div class="fila"><b>R</b><div class="barras" id="vuR"></div></div>
+</div>
+<button id="play" aria-label="Escuchar Radio Porcuna">▶</button>
+<p class="directo"><span class="punto"></span>En directo 106.9 FM</p>
+<button id="pantalla">PANTALLA ACTIVA</button>
+<p id="estado"></p>
+<section>
+<h2>CANCIONES ANTERIORES</h2>
+<ul id="anteriores"><li class="vacio">Todavía no hay canciones anteriores</li></ul>
+</section>
+</main>
+<audio id="audio" preload="none"></audio>
+<script>
+const STREAM='https://canalretrohits.online:8443/stream';
+const METADATOS='https://canalretrohits.online:8443/status-json.xsl';
+const DISCO='https://radioporcuna.github.io/directo/disco-girando.gif';
+const subtitulos=['la radio de tu tierra','Música y compañía','los mejores éxitos de los noventa','En directo desde Porcuna','tus éxitos de siempre'];
+let indiceSub=0;
+const elSub=document.getElementById('subtitulo');
+setInterval(()=>{elSub.style.opacity=0;setTimeout(()=>{indiceSub=(indiceSub+1)%subtitulos.length;elSub.textContent=subtitulos[indiceSub];elSub.style.opacity=1;},450);},3600);
+const audio=document.getElementById('audio'),btnPlay=document.getElementById('play'),estado=document.getElementById('estado');
+let sonando=false;
+btnPlay.addEventListener('click',async()=>{
+ if(sonando){audio.pause();audio.removeAttribute('src');audio.load();sonando=false;btnPlay.textContent='▶';btnPlay.classList.remove('sonando');btnPlay.setAttribute('aria-label','Escuchar Radio Porcuna');estado.textContent='';return;}
+ estado.textContent='Conectando…';
+ audio.src=STREAM+'?t='+Date.now();
+ try{await audio.play();sonando=true;btnPlay.textContent='❚❚';btnPlay.classList.add('sonando');btnPlay.setAttribute('aria-label','Pausar Radio Porcuna');estado.textContent='';}
+ catch(e){estado.textContent='No se ha podido conectar. Inténtalo de nuevo.';}
+});
+audio.addEventListener('error',()=>{if(sonando)estado.textContent='Se ha cortado la conexión.';});
+function crearVU(id){const c=document.getElementById(id),segs=[];for(let i=0;i<24;i++){const s=document.createElement('span');s.className='seg';c.appendChild(s);segs.push(s);}return segs;}
+const segsL=crearVU('vuL'),segsR=crearVU('vuR');
+let nivelL=0,nivelR=0;
+function pintar(segs,nivel){segs.forEach((s,i)=>{const on=i<nivel;s.className='seg'+(on?' on'+(i>20?' pico':i>16?' alto':''):'');});}
+setInterval(()=>{
+ if(sonando&&!audio.paused){nivelL=Math.max(3,Math.min(24,nivelL+(Math.random()*14-6)));nivelR=Math.max(3,Math.min(24,nivelR+(Math.random()*14-6)));}
+ else{nivelL=Math.max(0,nivelL-3);nivelR=Math.max(0,nivelR-3);}
+ pintar(segsL,Math.round(nivelL));pintar(segsR,Math.round(nivelR));
+},90);
+let bloqueo=null,quieroPantalla=false;
+const btnPantalla=document.getElementById('pantalla');
+async function pedirBloqueo(){
+ if(!('wakeLock' in navigator)){estado.textContent='Este navegador no permite mantener la pantalla activa.';return;}
+ try{bloqueo=await navigator.wakeLock.request('screen');btnPantalla.classList.add('activa');btnPantalla.textContent='PANTALLA ACTIVA ✓';bloqueo.addEventListener('release',()=>{bloqueo=null;if(!quieroPantalla){btnPantalla.classList.remove('activa');btnPantalla.textContent='PANTALLA ACTIVA';}});}
+ catch(e){estado.textContent='No se ha podido activar la pantalla.';}
+}
+btnPantalla.addEventListener('click',async()=>{
+ quieroPantalla=!quieroPantalla;
+ if(quieroPantalla){await pedirBloqueo();}
+ else if(bloqueo){await bloqueo.release();btnPantalla.classList.remove('activa');btnPantalla.textContent='PANTALLA ACTIVA';}
+});
+document.addEventListener('visibilitychange',()=>{if(quieroPantalla&&document.visibilityState==='visible'&&!bloqueo)pedirBloqueo();});
+const elCancion=document.getElementById('cancion'),elArtista=document.getElementById('artista'),elCaratula=document.getElementById('caratula'),elAnteriores=document.getElementById('anteriores');
+let actual='',horaActual='',anteriores=[],peticionCaratula=0;
+try{anteriores=JSON.parse(localStorage.getItem('rp-anteriores')||'[]').slice(0,4);}catch(e){anteriores=[];}
+function hora(){return new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+function pintarAnteriores(){
+ elAnteriores.innerHTML='';
+ if(!anteriores.length){elAnteriores.innerHTML='<li class="vacio">Todavía no hay canciones anteriores</li>';return;}
+ anteriores.slice(0,4).forEach(a=>{const li=document.createElement('li');const t=document.createElement('span');t.textContent=a.titulo;const h=document.createElement('time');h.textContent=a.hora;li.append(t,h);elAnteriores.appendChild(li);});
+}
+pintarAnteriores();
+async function buscarCaratula(consulta,token){
+ const url='https://itunes.apple.com/search?term='+encodeURIComponent(consulta)+'&entity=song&limit=1';
+ let datos=null;
+ try{const r=await fetch(url);if(!r.ok)throw new Error(r.status);datos=await r.json();}
+ catch(e){try{const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));if(r.ok)datos=await r.json();}catch(e2){}}
+ if(token!==peticionCaratula)return;
+ const arte=datos&&datos.results&&datos.results[0]&&datos.results[0].artworkUrl100;
+ elCaratula.src=arte?arte.replace('100x100','600x600'):DISCO;
+}
+function nuevaCancion(titulo){
+ if(!titulo||titulo===actual)return;
+ if(actual){anteriores.unshift({titulo:actual,hora:horaActual||hora()});anteriores=anteriores.slice(0,4);try{localStorage.setItem('rp-anteriores',JSON.stringify(anteriores));}catch(e){}pintarAnteriores();}
+ actual=titulo;horaActual=hora();
+ const partes=titulo.split(' - ');
+ if(partes.length>1){elArtista.textContent=partes[0].trim();elCancion.textContent=partes.slice(1).join(' - ').trim();}
+ else{elArtista.textContent='';elCancion.textContent=titulo;}
+ elCaratula.src=DISCO;
+ const token=++peticionCaratula;
+ buscarCaratula(titulo,token);
+ if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:elCancion.textContent,artist:elArtista.textContent||'Radio Porcuna',album:'Radio Porcuna 106.9 FM'});}
+}
+async function actualizarMetadatos(){
+ try{
+  const r=await fetch(METADATOS+'?t='+Date.now(),{cache:'no-store'});
+  const datos=await r.json();
+  let fuentes=datos&&datos.icestats?datos.icestats.source:[];
+  if(!Array.isArray(fuentes))fuentes=fuentes?[fuentes]:[];
+  const fuente=fuentes.find(f=>{try{return new URL(f.listenurl).pathname==='/stream';}catch(e){return String(f.listenurl||'').endsWith('/stream');}});
+  if(fuente&&fuente.title)nuevaCancion(String(fuente.title).trim());
+ }catch(e){}
+}
+actualizarMetadatos();
+setInterval(actualizarMetadatos,2000);
+</script>
+</body>
+</html>
