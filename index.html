@@ -55,7 +55,7 @@ section h2{font-size:14px;letter-spacing:3px;color:#f5c542;margin-bottom:12px;te
 </div>
 <button id="play" aria-label="Escuchar Radio Porcuna">▶ ESCUCHAR</button>
 <p class="directo"><span class="punto"></span>En directo 106.9 FM</p>
-<button id="pantalla">PANTALLA ACTIVA</button>
+<button id="pantalla" type="button" hidden>PANTALLA ACTIVA ✓</button>
 <p id="estado"></p>
 <section>
 <h2>CANCIONES ANTERIORES</h2>
@@ -74,10 +74,10 @@ setInterval(()=>{elSub.style.opacity=0;setTimeout(()=>{indiceSub=(indiceSub+1)%s
 const audio=document.getElementById('audio'),btnPlay=document.getElementById('play'),estado=document.getElementById('estado');
 let sonando=false;
 btnPlay.addEventListener('click',async()=>{
- if(sonando){audio.pause();audio.removeAttribute('src');audio.load();sonando=false;btnPlay.textContent='▶ ESCUCHAR';btnPlay.classList.remove('sonando');btnPlay.setAttribute('aria-label','Escuchar Radio Porcuna');estado.textContent='';return;}
+ if(sonando){audio.pause();audio.removeAttribute('src');audio.load();sonando=false;btnPlay.textContent='▶ ESCUCHAR';btnPlay.classList.remove('sonando');btnPlay.setAttribute('aria-label','Escuchar Radio Porcuna');estado.textContent='';if(wakeLock!==null){await wakeLock.release();wakeLock=null;}return;}
  estado.textContent='Conectando…';
  audio.src=STREAM;
- try{await audio.play();sonando=true;btnPlay.textContent='❚❚ PAUSAR';btnPlay.classList.add('sonando');btnPlay.setAttribute('aria-label','Pausar Radio Porcuna');estado.textContent='';}
+ try{await audio.play();sonando=true;btnPlay.textContent='❚❚ PAUSAR';btnPlay.classList.add('sonando');btnPlay.setAttribute('aria-label','Pausar Radio Porcuna');estado.textContent='';await requestWakeLock();}
  catch(e){estado.textContent='No se ha podido conectar. Inténtalo de nuevo.';}
 });
 audio.addEventListener('error',()=>{if(sonando)estado.textContent='Se ha cortado la conexión.';});
@@ -90,19 +90,19 @@ setInterval(()=>{
  else{nivelL=Math.max(0,nivelL-3);nivelR=Math.max(0,nivelR-3);}
  pintar(segsL,Math.round(nivelL));pintar(segsR,Math.round(nivelR));
 },90);
-let bloqueo=null,quieroPantalla=false;
+let wakeLock=null;
 const btnPantalla=document.getElementById('pantalla');
-async function pedirBloqueo(){
- if(!('wakeLock' in navigator)){estado.textContent='Este navegador no permite mantener la pantalla activa.';return;}
- try{bloqueo=await navigator.wakeLock.request('screen');btnPantalla.classList.add('activa');btnPantalla.textContent='PANTALLA ACTIVA ✓';bloqueo.addEventListener('release',()=>{bloqueo=null;if(!quieroPantalla){btnPantalla.classList.remove('activa');btnPantalla.textContent='PANTALLA ACTIVA';}});}
- catch(e){estado.textContent='No se ha podido activar la pantalla.';}
+async function requestWakeLock(){
+ try{
+ if("wakeLock" in navigator){wakeLock=await navigator.wakeLock.request("screen");btnPantalla.hidden=false;btnPantalla.classList.add('activa');btnPantalla.textContent='PANTALLA ACTIVA ✓';wakeLock.addEventListener("release",()=>{wakeLock=null;btnPantalla.hidden=true;btnPantalla.classList.remove('activa');});}
+ }catch(err){}
 }
-btnPantalla.addEventListener('click',async()=>{
- quieroPantalla=!quieroPantalla;
- if(quieroPantalla){await pedirBloqueo();}
- else if(bloqueo){await bloqueo.release();btnPantalla.classList.remove('activa');btnPantalla.textContent='PANTALLA ACTIVA';}
+document.addEventListener("visibilitychange",async()=>{
+ if(wakeLock===null&&document.visibilityState==="visible"&&sonando){
+ await requestWakeLock();
+ }
 });
-document.addEventListener('visibilitychange',()=>{if(quieroPantalla&&document.visibilityState==='visible'&&!bloqueo)pedirBloqueo();});
+
 const elCancion=document.getElementById('cancion'),elArtista=document.getElementById('artista'),elCaratula=document.getElementById('caratula'),elAnteriores=document.getElementById('anteriores');
 let actual='',horaActual='',anteriores=[],peticionCaratula=0,caratulaActual='';
 try{anteriores=JSON.parse(localStorage.getItem('rp-anteriores')||'[]').slice(0,4);}catch(e){anteriores=[];}
