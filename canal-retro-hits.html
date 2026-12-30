@@ -5,27 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Canal Retro Hits</title>
 <style>
-  *{box-sizing:border-box}
-  html,body{height:100%}
-  body{margin:0;background:#000;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
-  video{display:block;width:100%;height:100vh;height:100dvh;background:#000;object-fit:contain}
-  video:fullscreen{width:100%;height:100%}
-  #aviso{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:92vw;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;font-size:15px;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
-  #aviso.visible{opacity:1}
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #000; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
+  video { display: block; width: 100%; height: 100vh; height: 100dvh; background: #000; object-fit: contain; }
+  #play {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 120px; height: 120px; border: 0; border-radius: 50%;
+    background: rgba(255,255,255,.94); color: #000; cursor: pointer;
+    font-size: 54px; line-height: 120px; text-align: center; padding: 0 0 0 10px;
+    box-shadow: 0 8px 40px rgba(0,0,0,.65); -webkit-tap-highlight-color: transparent;
+  }
+  #play.oculto { display: none; }
+  #aviso {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+    max-width: 92vw; padding: 8px 14px; border-radius: 999px;
+    background: rgba(0,0,0,.72); color: #fff; font-size: 15px; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  #aviso.visible { opacity: 1; }
 </style>
 </head>
 <body>
-<video id="tv" controls controlslist="nodownload" autoplay muted playsinline autopictureinpicture preload="auto" crossorigin="anonymous" aria-label="Canal Retro Hits en directo"></video>
+<video id="tv" playsinline autopictureinpicture preload="auto"></video>
+<button id="play" type="button" aria-label="Reproducir con sonido">&#9654;</button>
 <div id="aviso" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 <script>
 (function () {
   var SRC = 'https://canalretrohits.online/hls/directo.m3u8';
   var v = document.getElementById('tv');
+  var play = document.getElementById('play');
   var aviso = document.getElementById('aviso');
   var hls = null;
-  var listo = false;
-  var tocado = false;
+  var quiereSonar = false;
   var reintentos = 0;
 
   function mostrar(texto) {
@@ -33,115 +46,82 @@
     aviso.classList.toggle('visible', !!texto);
   }
 
-  // Arranque automatico: primero con sonido; si el navegador lo impide,
-  // se reproduce en silencio y se desmutea al primer toque.
-  function arrancar() {
-    if (!listo) return;
-    if (!tocado) v.muted = false;
-    var p;
-    try { p = v.play(); } catch (e) { p = null; }
-    if (!p || !p.catch) return;
-    p.catch(function () {
-      if (tocado) { mostrar('Toca el video para reproducir.'); return; }
-      v.muted = true;
-      var p2;
-      try { p2 = v.play(); } catch (e) { p2 = null; }
-      if (p2 && p2.catch) {
-        p2.catch(function () { mostrar('Toca el video para reproducir.'); });
-      }
-    });
-  }
-
-  // Primer toque, clic o tecla en cualquier parte: activar el sonido
-  // (y reproducir, si el autoplay habia quedado bloqueado del todo).
-  function primerToque() {
-    if (tocado) return;
-    tocado = true;
+  // Sin arranque en silencio: solo suena cuando Juan pulsa el play,
+  // y ese mismo toque ya permite reproducir directamente con sonido.
+  function reproducirConSonido() {
+    quiereSonar = true;
     v.muted = false;
-    if (v.volume === 0) v.volume = 1;
-    mostrar('');
-    if (listo && v.paused) {
-      var p;
-      try { p = v.play(); } catch (e) { p = null; }
-      if (p && p.catch) p.catch(function () {});
+    v.volume = 1;
+    play.classList.add('oculto');
+    mostrar('Cargando...');
+    var p = v.play();
+    if (p && p.catch) {
+      p.catch(function () {
+        play.classList.remove('oculto');
+        mostrar('Pulsa play para verlo con sonido');
+      });
     }
   }
-  ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown'].forEach(function (tipo) {
-    window.addEventListener(tipo, primerToque, { capture: true, passive: true });
-  });
 
-  // Pantalla completa desde el propio video: doble clic o doble toque,
-  // ademas del icono de los controles nativos. Tambien con la tecla F.
-  function pantallaCompleta() {
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-    } else if (v.requestFullscreen) {
-      v.requestFullscreen().catch(function () {});
-    } else if (v.webkitEnterFullscreen) {
-      v.webkitEnterFullscreen();
-    }
-  }
-  v.addEventListener('dblclick', function (e) { e.preventDefault(); pantallaCompleta(); });
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'f' || e.key === 'F') pantallaCompleta();
-  });
+  play.addEventListener('click', reproducirConSonido);
 
-  // PiP automatico al minimizar o cambiar de pestana o de app.
-  try { v.autoPictureInPicture = true; } catch (e) {}
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'hidden') return;
-    if (v.paused || v.ended || !listo) return;
-    if (document.pictureInPictureElement) return;
-    if (document.pictureInPictureEnabled && v.requestPictureInPicture) {
-      v.requestPictureInPicture().catch(function () {});
-    } else if (v.webkitSetPresentationMode && typeof v.webkitSupportsPresentationMode === 'function' && v.webkitSupportsPresentationMode('picture-in-picture')) {
-      try { v.webkitSetPresentationMode('picture-in-picture'); } catch (e) {}
-    }
+  // Tocar la imagen pausa y vuelve a salir el mismo play grande.
+  v.addEventListener('click', function () {
+    if (!v.paused && !v.ended) { quiereSonar = false; v.pause(); }
   });
-
   v.addEventListener('playing', function () {
     reintentos = 0;
-    mostrar(v.muted && !tocado ? 'Toca la pantalla para activar el sonido.' : '');
+    play.classList.add('oculto');
+    mostrar('');
   });
-  v.addEventListener('volumechange', function () {
-    if (!v.muted) mostrar('');
+  v.addEventListener('pause', function () {
+    if (document.visibilityState === 'visible' && !document.pictureInPictureElement) {
+      play.classList.remove('oculto');
+    }
   });
-  v.addEventListener('error', function () {
-    if (listo) mostrar('No se pudo cargar el directo. Recarga la pagina.');
+
+  // Al minimizar, cambiar de app/pestana o salir, sigue en una
+  // ventanita flotante (picture-in-picture), como en el otro reproductor.
+  function aVentanaFlotante() {
+    if (v.paused || v.ended || document.pictureInPictureElement) return;
+    try {
+      if (v.requestPictureInPicture) {
+        var p = v.requestPictureInPicture();
+        if (p && p.catch) p.catch(function () {});
+      } else if (v.webkitSetPresentationMode && v.webkitSupportsPresentationMode &&
+                 v.webkitSupportsPresentationMode('picture-in-picture')) {
+        v.webkitSetPresentationMode('picture-in-picture');
+      }
+    } catch (e) {}
+  }
+  if ('autoPictureInPicture' in v) v.autoPictureInPicture = true;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') aVentanaFlotante();
   });
+  window.addEventListener('pagehide', aVentanaFlotante);
 
   function cargar() {
     if (window.Hls && Hls.isSupported()) {
-      hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+      hls = new Hls({ liveSyncDurationCount: 3 });
       hls.loadSource(SRC);
       hls.attachMedia(v);
-      hls.on(Hls.Events.MANIFEST_PARSED, function () { listo = true; arrancar(); });
       hls.on(Hls.Events.ERROR, function (evento, datos) {
-        if (!datos || !datos.fatal) return;
-        if (datos.type === Hls.ErrorTypes.NETWORK_ERROR && reintentos < 5) {
-          reintentos++;
-          mostrar('Reconectando...');
-          setTimeout(function () { if (hls) hls.startLoad(); }, 2000);
-        } else if (datos.type === Hls.ErrorTypes.MEDIA_ERROR && reintentos < 5) {
-          reintentos++;
-          hls.recoverMediaError();
-        } else {
-          mostrar('No se pudo cargar el directo. Recarga la pagina.');
-        }
+        if (!datos.fatal) return;
+        if (reintentos >= 5) { mostrar('Sin senal. Pulsa play para reintentar'); play.classList.remove('oculto'); return; }
+        reintentos++;
+        mostrar('Reconectando...');
+        setTimeout(function () {
+          if (!hls) return;
+          if (datos.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+          else if (datos.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+          else { hls.destroy(); hls = null; cargar(); }
+          if (quiereSonar) reproducirConSonido();
+        }, 2000);
       });
-    } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
-      v.src = SRC;
-      v.addEventListener('loadedmetadata', function () { listo = true; arrancar(); });
     } else {
-      mostrar('Este navegador no puede reproducir el directo.');
+      v.src = SRC;
     }
   }
-
-  // Al entrar, sin esperar a ningun boton. El HTML empieza en silencio
-  // (autoplay muted) para que el navegador no bloquee el arranque;
-  // arrancar() intenta pasar a sonido en cuanto la fuente esta lista y,
-  // si no puede, queda en silencio hasta el primer toque.
   cargar();
 })();
 </script>
