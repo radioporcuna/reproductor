@@ -66,7 +66,7 @@
       if (p && p.catch) p.catch(function () {});
     }
   }
-  ['pointerdown', 'touchstart', 'keydown'].forEach(function (tipo) {
+  ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown'].forEach(function (tipo) {
     window.addEventListener(tipo, primerToque, { capture: true, passive: true });
   });
 
