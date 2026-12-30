@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canal Retro Hits</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center}
+main{max-width:960px;margin:0 auto;padding:16px 12px 28px}
+h1{font-size:28px;margin:8px 0 14px}
+.marco{background:#000;border-radius:12px;overflow:hidden}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.botones{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0 8px}
+button{border:0;border-radius:999px;padding:13px 20px;font-size:17px;font-weight:bold;cursor:pointer;background:#333;color:#fff}
+#ver{background:#d40000}
+#estado{min-height:22px;color:#ccc;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>Canal Retro Hits</h1>
+<div class="marco"><video id="tv" controls playsinline preload="none" crossorigin="anonymous"></video></div>
+<div class="botones">
+<button id="ver" type="button">▶ Ver Canal Retro Hits</button>
+<button id="pantalla" type="button">⛶ Pantalla completa</button>
+<button id="ventanita" type="button">🗔 Ventanita</button>
+</div>
+<p id="estado">Pulsa «Ver Canal Retro Hits» para empezar.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script>
+(function(){
+var SRC='https://canalretrohits.online/hls/directo.m3u8';
+var v=document.getElementById('tv');
+var estado=document.getElementById('estado');
+var hls=null,cargado=false;
+function decir(t){estado.textContent=t;}
+function cargar(){
+if(cargado)return;cargado=true;
+if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=SRC;}
+else if(window.Hls&&Hls.isSupported()){
+hls=new Hls({enableWorker:true});hls.loadSource(SRC);hls.attachMedia(v);
+hls.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;
+if(d.type===Hls.ErrorTypes.NETWORK_ERROR){decir('Reconectando…');hls.startLoad();}
+else if(d.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();}
+else{decir('No se pudo cargar el canal. Inténtalo de nuevo.');cargado=false;}});
+}else{decir('Este navegador no admite la reproducción HLS.');}
+}
+function reproducir(){cargar();decir('Cargando Canal Retro Hits…');var p=v.play();if(p&&p.catch)p.catch(function(){decir('Pulsa el botón de reproducir del vídeo.');});}
+document.getElementById('ver').addEventListener('click',reproducir);
+v.addEventListener('playing',function(){decir('▶ En directo: Canal Retro Hits');});
+v.addEventListener('waiting',function(){decir('Cargando…');});
+document.getElementById('pantalla').addEventListener('click',function(){reproducir();if(v.requestFullscreen)v.requestFullscreen().catch(function(){});else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();});
+function ventanita(){reproducir();
+if(document.pictureInPictureElement){document.exitPictureInPicture().catch(function(){});}
+else if(v.requestPictureInPicture){v.requestPictureInPicture().catch(function(){decir('La ventanita no está disponible en este navegador.');});}
+else if(v.webkitSetPresentationMode){try{v.webkitSetPresentationMode('picture-in-picture');}catch(e){decir('La ventanita no está disponible en este navegador.');}}
+else{decir('La ventanita no está disponible en este navegador.');}}
+document.getElementById('ventanita').addEventListener('click',ventanita);
+document.addEventListener('visibilitychange',function(){if(document.hidden&&!v.paused&&!document.pictureInPictureElement&&v.requestPictureInPicture){v.requestPictureInPicture().catch(function(){});}});
+})();
+</script>
+</body>
+</html>
