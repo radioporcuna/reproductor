@@ -32,6 +32,73 @@
     const video = document.getElementById('video');
     const streamUrl = 'https://canalretrohits.online/hls/directo.m3u8';
 
+    function reproducir() {
+      const promesa = video.play();
+      if (promesa && promesa.catch) promesa.catch(() => {});
+    }
+
+    // PiP automatico (Chrome Android): lo decide Chrome al minimizar o
+    // cambiar de pestana, y solo si el video se esta reproduciendo con
+    // sonido. Para ello exige el atributo autopictureinpicture (arriba),
+    // una sesion multimedia activa y este manejador registrado antes de
+    // cargar el stream. No se pide PiP a mano al ocultar la pagina
+    // (visibilitychange): Chrome Android rechaza esa llamada sin gesto
+    // del usuario y compite con la ventana que el propio Chrome intenta
+    // abrir, que es justo lo que hacia que la ventanita no saliera.
+    function activarPiP() {
+      if (video.paused || video.ended || video.readyState === 0) return;
+      if (document.pictureInPictureEnabled && !video.disablePictureInPicture) {
+        if (document.pictureInPictureElement) return;
+        const promesa = video.requestPictureInPicture();
+        if (promesa && promesa.catch) promesa.catch(() => {});
+      } else if (video.webkitSetPresentationMode) {
+        // Safari iOS
+        try { video.webkitSetPresentationMode('picture-in-picture'); } catch (e) {}
+      }
+    }
+
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Canal Retro Hits',
+          artist: 'Radio Porcuna',
+          album: 'Directo'
+        });
+      } catch (e) {}
+
+      // Cada accion por separado: si el navegador no conoce alguna
+      // (p. ej. enterpictureinpicture en Chrome antiguos), que no
+      // impida registrar las demas ni el resto del script.
+      const acciones = {
+        play: reproducir,
+        pause: () => video.pause(),
+        stop: () => video.pause(),
+        enterpictureinpicture: activarPiP
+      };
+      for (const accion in acciones) {
+        try {
+          navigator.mediaSession.setActionHandler(accion, acciones[accion]);
+        } catch (e) {}
+      }
+
+      // Chrome solo ofrece el PiP automatico si la sesion figura como
+      // reproduciendo; mantener ese estado al dia.
+      video.addEventListener('playing', () => {
+        navigator.mediaSession.playbackState = 'playing';
+      });
+      video.addEventListener('pause', () => {
+        navigator.mediaSession.playbackState = 'paused';
+      });
+    }
+
+    // Al volver a la pagina, cerrar la ventanita y seguir en grande.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' &&
+          document.pictureInPictureElement === video) {
+        document.exitPictureInPicture().catch(() => {});
+      }
+    });
+
     // Mantener pantalla encendida (Wake Lock)
     async function activarWakeLock() {
       try {
@@ -53,54 +120,18 @@
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
       // Safari / iOS
       video.src = streamUrl;
-    } else if (Hls.isSupported()) {
+      video.addEventListener('canplay', reproducir, { once: true });
+    } else if (window.Hls && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: true
       });
       hls.loadSource(streamUrl);
       hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, reproducir);
     }
 
     video.addEventListener('play', activarWakeLock);
-
-    // Picture-in-picture automático al minimizar u ocultar (como YouTube)
-    async function activarPiP() {
-      if (video.paused || video.ended) return;
-      try {
-        if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
-          if (!document.pictureInPictureElement) {
-            await video.requestPictureInPicture();
-          }
-          return;
-        }
-        throw new Error('Picture-in-picture no disponible');
-      } catch (err) {
-        try {
-          if (video.webkitSupportsPresentationMode &&
-              video.webkitPresentationMode !== 'picture-in-picture') {
-            video.webkitSetPresentationMode('picture-in-picture');
-          }
-        } catch (e) {}
-      }
-    }
-
-    if ('mediaSession' in navigator) {
-      try {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: 'Canal Retro Hits'
-        });
-        navigator.mediaSession.setActionHandler('enterpictureinpicture', activarPiP);
-      } catch (err) {}
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        activarPiP();
-      } else if (document.pictureInPictureElement === video) {
-        document.exitPictureInPicture().catch(() => {});
-      }
-    });
   </script>
 
 </body>
