@@ -24,7 +24,6 @@ button{border:0;border-radius:999px;padding:13px 20px;font-size:17px;font-weight
 <div class="botones">
 <button id="ver" type="button">▶ Ver Canal Retro Hits</button>
 <button id="pantalla" type="button">⛶ Pantalla completa</button>
-<button id="ventanita" type="button">🗔 Ventanita</button>
 </div>
 <p id="estado">Pulsa «Ver Canal Retro Hits» para empezar.</p>
 </main>
@@ -55,13 +54,9 @@ v.addEventListener('waiting',function(){decir('Cargando…');});
 document.getElementById('pantalla').addEventListener('click',function(){reproducir();cuandoListo(function(){
 if(v.requestFullscreen)v.requestFullscreen().catch(function(){decir('La pantalla completa no está disponible en este navegador.');});
 else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();});});
-function ventanita(){reproducir();cuandoListo(function(){
-if(document.pictureInPictureElement){document.exitPictureInPicture().catch(function(){});}
-else if(v.requestPictureInPicture){v.requestPictureInPicture().then(function(){decir('🗔 Ventanita: Canal Retro Hits');}).catch(function(){decir('La ventanita no está disponible en este navegador.');});}
-else if(v.webkitSetPresentationMode){try{v.webkitSetPresentationMode('picture-in-picture');}catch(e){decir('La ventanita no está disponible en este navegador.');}}
-else{decir('La ventanita no está disponible en este navegador.');}});}
-document.getElementById('ventanita').addEventListener('click',ventanita);
-document.addEventListener('visibilitychange',function(){if(document.hidden&&!v.paused&&!document.pictureInPictureElement&&v.requestPictureInPicture){v.requestPictureInPicture().catch(function(){});}});
+/* Sin botón de ventanita: al minimizar u ocultar la página, entra solo en picture-in-picture si el navegador lo permite (autopictureinpicture en el vídeo). */
+if('autoPictureInPicture' in v){try{v.autoPictureInPicture=true;}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.hidden&&!v.paused&&!v.ended&&document.pictureInPictureEnabled&&!document.pictureInPictureElement&&v.requestPictureInPicture){var p=v.requestPictureInPicture();if(p&&p.catch)p.catch(function(){});}});
 })();
 </script>
 </body>
