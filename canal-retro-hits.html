@@ -1,129 +1,107 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Canal Retro Hits</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body { height: 100%; }
-  body { margin: 0; background: #000; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
-  video { display: block; width: 100%; height: 100vh; height: 100dvh; background: #000; object-fit: contain; }
-  #play {
-    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: 72px; height: 72px; border: 0; border-radius: 50%;
-    background: rgba(255,255,255,.94); color: #000; cursor: pointer;
-    font-size: 32px; line-height: 72px; text-align: center; padding: 0 0 0 5px;
-    box-shadow: 0 4px 20px rgba(0,0,0,.65); -webkit-tap-highlight-color: transparent;
-  }
-  #play.oculto { display: none; }   #fullscreen {     position: fixed; z-index: 10;     right: calc(16px + env(safe-area-inset-right));     bottom: calc(16px + env(safe-area-inset-bottom));     width: 48px; height: 48px; padding: 0;     border: 1px solid rgba(255,255,255,.55); border-radius: 8px;     background: rgba(0,0,0,.62); color: #fff; cursor: pointer;     font-size: 26px; line-height: 46px; text-align: center;     -webkit-tap-highlight-color: transparent; touch-action: manipulation;   }
-  #aviso {
-    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
-    max-width: calc(100vw - 130px); padding: 8px 14px; border-radius: 999px;
-    background: rgba(0,0,0,.72); color: #fff; font-size: 15px; text-align: center;
-    opacity: 0; pointer-events: none; transition: opacity .25s;
-  }
-  #aviso.visible { opacity: 1; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Canal Retro Hits</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+    video {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: block;
+      background: #000;
+      object-fit: contain;
+    }
+  </style>
 </head>
 <body>
-<video id="tv" playsinline autopictureinpicture preload="auto"></video>
-<button id="play" type="button" aria-label="Reproducir con sonido">&#9654;</button> <button id="fullscreen" type="button" aria-label="Pantalla completa" title="Pantalla completa">&#9974;</button>
-<div id="aviso" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
-<script>
-(function () {
-  var SRC = 'https://canalretrohits.online/hls/directo.m3u8';
-  var v = document.getElementById('tv');
-  var play = document.getElementById('play');
-  var aviso = document.getElementById('aviso'); var fullscreen = document.getElementById('fullscreen');
-  var hls = null;
-  var quiereSonar = false;
-  var reintentos = 0;
 
-  function mostrar(texto) {
-    aviso.textContent = texto;
-    aviso.classList.toggle('visible', !!texto);
-  }
+  <video id="video" controls autoplay playsinline autopictureinpicture></video>
 
-  // Sin arranque en silencio: solo suena cuando Juan pulsa el play,
-  // y ese mismo toque ya permite reproducir directamente con sonido.
-  function reproducirConSonido() {
-    quiereSonar = true;
-    v.muted = false;
-    v.volume = 1;
-    play.classList.add('oculto');
-    mostrar('Cargando...');
-    var p = v.play();
-    if (p && p.catch) {
-      p.catch(function () {
-        play.classList.remove('oculto');
-        mostrar('Pulsa play para verlo con sonido');
-      });
-    }
-  }
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script>
+    const video = document.getElementById('video');
+    const streamUrl = 'https://canalretrohits.online/hls/directo.m3u8';
 
-  play.addEventListener('click', reproducirConSonido);
-
-  // Tocar la imagen pausa y vuelve a salir el mismo play grande.
-  fullscreen.addEventListener('click', function (evento) { evento.stopPropagation(); if (document.fullscreenElement || document.webkitFullscreenElement) { if (document.exitFullscreen) { document.exitFullscreen().catch(function () {}); } else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); } return; } var raiz = document.documentElement; if (raiz.requestFullscreen) { raiz.requestFullscreen().catch(function () { if (v.webkitEnterFullscreen) { v.webkitEnterFullscreen(); } }); } else if (raiz.webkitRequestFullscreen) { raiz.webkitRequestFullscreen(); } else if (v.webkitEnterFullscreen) { v.webkitEnterFullscreen(); } }); document.addEventListener('fullscreenchange', function () { fullscreen.setAttribute('aria-label', document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'); }); v.addEventListener('click', function () {
-    if (!v.paused && !v.ended) { quiereSonar = false; v.pause(); }
-  });
-  v.addEventListener('playing', function () {
-    reintentos = 0;
-    play.classList.add('oculto');
-    mostrar('');
-  });
-  v.addEventListener('pause', function () {
-    if (document.visibilityState === 'visible' && !document.pictureInPictureElement) {
-      play.classList.remove('oculto');
-    }
-  });
-
-  // Al minimizar, cambiar de app/pestana o salir, sigue en una
-  // ventanita flotante (picture-in-picture), como en el otro reproductor.
-  function aVentanaFlotante() {
-    if (v.paused || v.ended || document.pictureInPictureElement) return;
-    try {
-      if (v.requestPictureInPicture) {
-        var p = v.requestPictureInPicture();
-        if (p && p.catch) p.catch(function () {});
-      } else if (v.webkitSetPresentationMode && v.webkitSupportsPresentationMode &&
-                 v.webkitSupportsPresentationMode('picture-in-picture')) {
-        v.webkitSetPresentationMode('picture-in-picture');
+    // Mantener pantalla encendida (Wake Lock)
+    async function activarWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          await navigator.wakeLock.request('screen');
+          console.log('Wake Lock activado');
+        }
+      } catch (err) {
+        console.log('Wake Lock no disponible:', err);
       }
-    } catch (e) {}
-  }
-  if ('autoPictureInPicture' in v) v.autoPictureInPicture = true;
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') aVentanaFlotante();
-  });
-  window.addEventListener('pagehide', aVentanaFlotante);
-
-  function cargar() {
-    if (window.Hls && Hls.isSupported()) {
-      hls = new Hls({ liveSyncDurationCount: 3 });
-      hls.loadSource(SRC);
-      hls.attachMedia(v);
-      hls.on(Hls.Events.ERROR, function (evento, datos) {
-        if (!datos.fatal) return;
-        if (reintentos >= 5) { mostrar('Sin senal. Pulsa play para reintentar'); play.classList.remove('oculto'); return; }
-        reintentos++;
-        mostrar('Reconectando...');
-        setTimeout(function () {
-          if (!hls) return;
-          if (datos.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
-          else if (datos.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
-          else { hls.destroy(); hls = null; cargar(); }
-          if (quiereSonar) reproducirConSonido();
-        }, 2000);
-      });
-    } else {
-      v.src = SRC;
     }
-  }
-  cargar();
-})();
-</script>
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        activarWakeLock();
+      }
+    });
+
+    if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // Safari / iOS
+      video.src = streamUrl;
+    } else if (Hls.isSupported()) {
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: true
+      });
+      hls.loadSource(streamUrl);
+      hls.attachMedia(video);
+    }
+
+    video.addEventListener('play', activarWakeLock);
+
+    // Picture-in-picture automático al minimizar u ocultar (como YouTube)
+    async function activarPiP() {
+      if (video.paused || video.ended) return;
+      try {
+        if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
+          if (!document.pictureInPictureElement) {
+            await video.requestPictureInPicture();
+          }
+          return;
+        }
+        throw new Error('Picture-in-picture no disponible');
+      } catch (err) {
+        try {
+          if (video.webkitSupportsPresentationMode &&
+              video.webkitPresentationMode !== 'picture-in-picture') {
+            video.webkitSetPresentationMode('picture-in-picture');
+          }
+        } catch (e) {}
+      }
+    }
+
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Canal Retro Hits'
+        });
+        navigator.mediaSession.setActionHandler('enterpictureinpicture', activarPiP);
+      } catch (err) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        activarPiP();
+      } else if (document.pictureInPictureElement === video) {
+        document.exitPictureInPicture().catch(() => {});
+      }
+    });
+  </script>
+
 </body>
 </html>
