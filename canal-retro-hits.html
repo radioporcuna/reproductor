@@ -11,15 +11,15 @@
   video { display: block; width: 100%; height: 100vh; height: 100dvh; background: #000; object-fit: contain; }
   #play {
     position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: 120px; height: 120px; border: 0; border-radius: 50%;
+    width: 72px; height: 72px; border: 0; border-radius: 50%;
     background: rgba(255,255,255,.94); color: #000; cursor: pointer;
-    font-size: 54px; line-height: 120px; text-align: center; padding: 0 0 0 10px;
-    box-shadow: 0 8px 40px rgba(0,0,0,.65); -webkit-tap-highlight-color: transparent;
+    font-size: 32px; line-height: 72px; text-align: center; padding: 0 0 0 5px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.65); -webkit-tap-highlight-color: transparent;
   }
-  #play.oculto { display: none; }
+  #play.oculto { display: none; }   #fullscreen {     position: fixed; z-index: 10;     right: calc(16px + env(safe-area-inset-right));     bottom: calc(16px + env(safe-area-inset-bottom));     width: 48px; height: 48px; padding: 0;     border: 1px solid rgba(255,255,255,.55); border-radius: 8px;     background: rgba(0,0,0,.62); color: #fff; cursor: pointer;     font-size: 26px; line-height: 46px; text-align: center;     -webkit-tap-highlight-color: transparent; touch-action: manipulation;   }
   #aviso {
     position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
-    max-width: 92vw; padding: 8px 14px; border-radius: 999px;
+    max-width: calc(100vw - 130px); padding: 8px 14px; border-radius: 999px;
     background: rgba(0,0,0,.72); color: #fff; font-size: 15px; text-align: center;
     opacity: 0; pointer-events: none; transition: opacity .25s;
   }
@@ -28,7 +28,7 @@
 </head>
 <body>
 <video id="tv" playsinline autopictureinpicture preload="auto"></video>
-<button id="play" type="button" aria-label="Reproducir con sonido">&#9654;</button>
+<button id="play" type="button" aria-label="Reproducir con sonido">&#9654;</button> <button id="fullscreen" type="button" aria-label="Pantalla completa" title="Pantalla completa">&#9974;</button>
 <div id="aviso" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 <script>
@@ -36,7 +36,7 @@
   var SRC = 'https://canalretrohits.online/hls/directo.m3u8';
   var v = document.getElementById('tv');
   var play = document.getElementById('play');
-  var aviso = document.getElementById('aviso');
+  var aviso = document.getElementById('aviso'); var fullscreen = document.getElementById('fullscreen');
   var hls = null;
   var quiereSonar = false;
   var reintentos = 0;
@@ -66,7 +66,7 @@
   play.addEventListener('click', reproducirConSonido);
 
   // Tocar la imagen pausa y vuelve a salir el mismo play grande.
-  v.addEventListener('click', function () {
+  fullscreen.addEventListener('click', function (evento) { evento.stopPropagation(); if (document.fullscreenElement || document.webkitFullscreenElement) { if (document.exitFullscreen) { document.exitFullscreen().catch(function () {}); } else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); } return; } var raiz = document.documentElement; if (raiz.requestFullscreen) { raiz.requestFullscreen().catch(function () { if (v.webkitEnterFullscreen) { v.webkitEnterFullscreen(); } }); } else if (raiz.webkitRequestFullscreen) { raiz.webkitRequestFullscreen(); } else if (v.webkitEnterFullscreen) { v.webkitEnterFullscreen(); } }); document.addEventListener('fullscreenchange', function () { fullscreen.setAttribute('aria-label', document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'); }); v.addEventListener('click', function () {
     if (!v.paused && !v.ended) { quiereSonar = false; v.pause(); }
   });
   v.addEventListener('playing', function () {
