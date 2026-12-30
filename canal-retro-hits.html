@@ -2,61 +2,147 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Canal Retro Hits</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center}
-main{max-width:960px;margin:0 auto;padding:16px 12px 28px}
-h1{font-size:28px;margin:8px 0 14px}
-.marco{background:#000;border-radius:12px;overflow:hidden}
-video{display:block;width:100%;aspect-ratio:16/9;background:#000}
-.botones{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0 8px}
-button{border:0;border-radius:999px;padding:13px 20px;font-size:17px;font-weight:bold;cursor:pointer;background:#333;color:#fff}
-#ver{background:#d40000}
-#estado{min-height:22px;color:#ccc;font-size:15px}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:#000;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+  video{display:block;width:100%;height:100vh;height:100dvh;background:#000;object-fit:contain}
+  video:fullscreen{width:100%;height:100%}
+  #aviso{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:92vw;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;font-size:15px;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
+  #aviso.visible{opacity:1}
 </style>
 </head>
 <body>
-<main>
-<h1>Canal Retro Hits</h1>
-<div class="marco"><video id="tv" controls playsinline autopictureinpicture preload="none" crossorigin="anonymous"></video></div>
-<div class="botones">
-<button id="ver" type="button">▶ Ver Canal Retro Hits</button>
-<button id="pantalla" type="button">⛶ Pantalla completa</button>
-</div>
-<p id="estado">Pulsa «Ver Canal Retro Hits» para empezar.</p>
-</main>
+<video id="tv" controls controlslist="nodownload" autoplay muted playsinline autopictureinpicture preload="auto" crossorigin="anonymous" aria-label="Canal Retro Hits en directo"></video>
+<div id="aviso" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 <script>
-(function(){
-var SRC='https://canalretrohits.online/hls/directo.m3u8';
-var v=document.getElementById('tv');
-var estado=document.getElementById('estado');
-var hls=null,cargado=false;
-function decir(t){estado.textContent=t;}
-function cargar(){
-if(cargado)return;cargado=true;
-if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=SRC;}
-else if(window.Hls&&Hls.isSupported()){
-hls=new Hls({enableWorker:true});hls.loadSource(SRC);hls.attachMedia(v);
-hls.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;
-if(d.type===Hls.ErrorTypes.NETWORK_ERROR){decir('Reconectando…');hls.startLoad();}
-else if(d.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();}
-else{decir('No se pudo cargar el canal. Inténtalo de nuevo.');cargado=false;}});
-}else{decir('Este navegador no admite la reproducción HLS.');}
-}
-function reproducir(){cargar();decir('Cargando Canal Retro Hits…');var p=v.play();if(p&&p.catch)p.catch(function(){decir('Pulsa el botón de reproducir del vídeo.');});return p;}
-function cuandoListo(fn){if(v.readyState>=2){fn();}else{v.addEventListener('loadeddata',function h(){v.removeEventListener('loadeddata',h);fn();});}}
-document.getElementById('ver').addEventListener('click',reproducir);
-v.addEventListener('playing',function(){decir('▶ En directo: Canal Retro Hits');});
-v.addEventListener('waiting',function(){decir('Cargando…');});
-document.getElementById('pantalla').addEventListener('click',function(){reproducir();cuandoListo(function(){
-if(v.requestFullscreen)v.requestFullscreen().catch(function(){decir('La pantalla completa no está disponible en este navegador.');});
-else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();});});
-/* Sin botón de ventanita: al minimizar u ocultar la página, entra solo en picture-in-picture si el navegador lo permite (autopictureinpicture en el vídeo). */
-if('autoPictureInPicture' in v){try{v.autoPictureInPicture=true;}catch(e){}}
-document.addEventListener('visibilitychange',function(){if(document.hidden&&!v.paused&&!v.ended&&document.pictureInPictureEnabled&&!document.pictureInPictureElement&&v.requestPictureInPicture){var p=v.requestPictureInPicture();if(p&&p.catch)p.catch(function(){});}});
+(function () {
+  var SRC = 'https://canalretrohits.online/hls/directo.m3u8';
+  var v = document.getElementById('tv');
+  var aviso = document.getElementById('aviso');
+  var hls = null;
+  var listo = false;
+  var tocado = false;
+  var reintentos = 0;
+
+  function mostrar(texto) {
+    aviso.textContent = texto;
+    aviso.classList.toggle('visible', !!texto);
+  }
+
+  // Arranque automatico: primero con sonido; si el navegador lo impide,
+  // se reproduce en silencio y se desmutea al primer toque.
+  function arrancar() {
+    if (!listo) return;
+    if (!tocado) v.muted = false;
+    var p;
+    try { p = v.play(); } catch (e) { p = null; }
+    if (!p || !p.catch) return;
+    p.catch(function () {
+      if (tocado) { mostrar('Toca el video para reproducir.'); return; }
+      v.muted = true;
+      var p2;
+      try { p2 = v.play(); } catch (e) { p2 = null; }
+      if (p2 && p2.catch) {
+        p2.catch(function () { mostrar('Toca el video para reproducir.'); });
+      }
+    });
+  }
+
+  // Primer toque, clic o tecla en cualquier parte: activar el sonido
+  // (y reproducir, si el autoplay habia quedado bloqueado del todo).
+  function primerToque() {
+    if (tocado) return;
+    tocado = true;
+    v.muted = false;
+    if (v.volume === 0) v.volume = 1;
+    mostrar('');
+    if (listo && v.paused) {
+      var p;
+      try { p = v.play(); } catch (e) { p = null; }
+      if (p && p.catch) p.catch(function () {});
+    }
+  }
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (tipo) {
+    window.addEventListener(tipo, primerToque, { capture: true, passive: true });
+  });
+
+  // Pantalla completa desde el propio video: doble clic o doble toque,
+  // ademas del icono de los controles nativos. Tambien con la tecla F.
+  function pantallaCompleta() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } else if (v.requestFullscreen) {
+      v.requestFullscreen().catch(function () {});
+    } else if (v.webkitEnterFullscreen) {
+      v.webkitEnterFullscreen();
+    }
+  }
+  v.addEventListener('dblclick', function (e) { e.preventDefault(); pantallaCompleta(); });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'f' || e.key === 'F') pantallaCompleta();
+  });
+
+  // PiP automatico al minimizar o cambiar de pestana o de app.
+  try { v.autoPictureInPicture = true; } catch (e) {}
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'hidden') return;
+    if (v.paused || v.ended || !listo) return;
+    if (document.pictureInPictureElement) return;
+    if (document.pictureInPictureEnabled && v.requestPictureInPicture) {
+      v.requestPictureInPicture().catch(function () {});
+    } else if (v.webkitSetPresentationMode && typeof v.webkitSupportsPresentationMode === 'function' && v.webkitSupportsPresentationMode('picture-in-picture')) {
+      try { v.webkitSetPresentationMode('picture-in-picture'); } catch (e) {}
+    }
+  });
+
+  v.addEventListener('playing', function () {
+    reintentos = 0;
+    mostrar(v.muted && !tocado ? 'Toca la pantalla para activar el sonido.' : '');
+  });
+  v.addEventListener('volumechange', function () {
+    if (!v.muted) mostrar('');
+  });
+  v.addEventListener('error', function () {
+    if (listo) mostrar('No se pudo cargar el directo. Recarga la pagina.');
+  });
+
+  function cargar() {
+    if (window.Hls && Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+      hls.loadSource(SRC);
+      hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, function () { listo = true; arrancar(); });
+      hls.on(Hls.Events.ERROR, function (evento, datos) {
+        if (!datos || !datos.fatal) return;
+        if (datos.type === Hls.ErrorTypes.NETWORK_ERROR && reintentos < 5) {
+          reintentos++;
+          mostrar('Reconectando...');
+          setTimeout(function () { if (hls) hls.startLoad(); }, 2000);
+        } else if (datos.type === Hls.ErrorTypes.MEDIA_ERROR && reintentos < 5) {
+          reintentos++;
+          hls.recoverMediaError();
+        } else {
+          mostrar('No se pudo cargar el directo. Recarga la pagina.');
+        }
+      });
+    } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+      v.src = SRC;
+      v.addEventListener('loadedmetadata', function () { listo = true; arrancar(); });
+    } else {
+      mostrar('Este navegador no puede reproducir el directo.');
+    }
+  }
+
+  // Al entrar, sin esperar a ningun boton. El HTML empieza en silencio
+  // (autoplay muted) para que el navegador no bloquee el arranque;
+  // arrancar() intenta pasar a sonido en cuanto la fuente esta lista y,
+  // si no puede, queda en silencio hasta el primer toque.
+  cargar();
 })();
 </script>
 </body>
